@@ -31,10 +31,10 @@ if "--layers-v061" in sys.argv: screens = ["layers-v061"]
 for argument in sys.argv[1:]:
     if argument.startswith("--screen="):
         screen = argument.split("=", 1)[1]
-        if screen not in ["menu", "play", "settings", "bindings", "skins", "rig", "collisions", "death", "explosive", "presets", "fetch"]:
+        if screen not in ["menu", "play", "pause", "settings", "bindings", "skins", "rig", "collisions", "death", "explosive", "presets", "fetch"]:
             raise ValueError("Unknown capture screen")
         screens = [screen]
-executable = json.loads((ROOT / "build/build-info.json").read_text(encoding="utf-8")).get("executable", "NVLink.exe")
+executable = json.loads((ROOT / "build/build-info.json").read_text(encoding="utf-8"))["executable"]
 for screen in screens:
     command = [str(ROOT / "build" / executable), "--audio-driver", "Dummy",
                "--log-file", str(ROOT / f"logs/export-{screen}.log"), "--quit-after", "180"]

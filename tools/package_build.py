@@ -6,7 +6,9 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 build = ROOT / "build"
-VERSION = "0.6.1"
+VERSION = "0.6.4"
+TITLE = "n:link"
+STEM = TITLE.replace(":", "-")
 (build / "licenses").mkdir(exist_ok=True)
 for filename in ["LICENSE", "NOTICE.md"]:
     shutil.copy2(ROOT / filename, build / filename)
@@ -25,7 +27,7 @@ for filename in ["FFMPEG-LICENSE.txt", "FFMPEG-README.txt"]:
     "Copyright Hypergryph and respective rights holders. Non-commercial discussion/test examples.\n"
     "These assets are excluded from the project's source license. See NOTICE.md.\n",
     encoding="utf-8")
-exe = build / f"NVLink-{VERSION}.exe"
+exe = build / f"{STEM}-{VERSION}.exe"
 (build / "Play.cmd").write_text(
     '@echo off\nsetlocal\n'
     'set "APPDATA=%~dp0userdata\\engine"\n'
@@ -36,7 +38,7 @@ exe = build / f"NVLink-{VERSION}.exe"
     'endlocal\n', encoding="ascii")
 shutil.copy2(ROOT / "docs/animation-assets-v06.md", build / "USER-GUIDE-ZH-EN.md")
 (build / "README.txt").write_text(
-    """N VLink 0.6.1 — 使用说明 / Quick start
+    f"""{TITLE} {VERSION} — 使用说明 / Quick start
 
 仅供学习、交流讨论，禁止商业用途。自主源码与第三方素材的许可范围见 LICENSE、NOTICE.md。
 For non-commercial learning and discussion only. See LICENSE and NOTICE.md for source and third-party terms.
@@ -46,6 +48,9 @@ Run Play.cmd; keep tools/ffmpeg.exe. No Python or Godot installation is required
 
 完整中英双语说明：USER-GUIDE-ZH-EN.md（可用任意文本编辑器阅读）。
 Full Chinese/English guide: USER-GUIDE-ZH-EN.md (readable in any text editor).
+
+初始开放 00–09。完成一组 5 关解锁正下方一组。设置 > 画面与手感 > 开放全部关卡。
+Start with 00–09. Finish five maps to unlock the episode below. Settings > Display & Controls > Unlock all episodes.
 
 首页 > 自定义贴图 > 外观预设：读取整包、新建副本、保存、导入/导出 .nvskin。
 Home > Custom Textures > Appearance presets: load, copy, save, import/export .nvskin.
@@ -67,8 +72,8 @@ Settings > Key Bindings: remap every shortcut. Defaults: R suicide, Enter retry 
 Arrow keys/A/D move; Shift/Space/Z jump. Hold extends jump height; repeated wall jumps require fresh presses.
 设置可改帧率上限、垂直同步、最大移速、加速度、碰撞箱显示、音量。
 Settings include frame cap, VSync, maximum speed, acceleration, collision display and volume.
-默认最大移速 216；最大移速与加速度独立。外观不改变碰撞与操作参数。
-Default top speed is 216; speed and acceleration are independent. Appearance never changes gameplay parameters.
+新档默认不限帧、关闭垂直同步、最大移速 216、加速度 4×。外观预设不改变操作参数。
+Fresh installs use uncapped rendering, VSync off, 216 px/s top speed and 4× acceleration. Appearance presets do not alter controls.
 游戏上方可调整地图缩放，默认跟随玩家；原版 100 组 / 500 张地图。
 Adjust map zoom in the top bar; the camera follows the player. 100 episodes / 500 original maps.
 
@@ -80,7 +85,8 @@ This is an independent reconstruction prototype. Map editing and replay recordin
 See licenses/ and NOTICE.md. Arknights examples are for non-commercial discussion; original rights remain.
 """, encoding="utf-8-sig")
 (build / "build-info.json").write_text(json.dumps({
-    "version": VERSION + "-prototype", "revision": "appearance-layer-fix-1", "executable": exe.name, "engine": "4.7.2.stable",
+    "name": TITLE, "version": VERSION + "-prototype", "revision": "map-zoom-shortcuts",
+    "executable": exe.name, "archive": f"{STEM}-v{VERSION}-Windows.zip", "engine": "4.7.2.stable",
     "physics_hz": 120, "sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
     "campaign_maps": 500, "preset_schema": 1, "builtin_presets": ["默认 / Default", "i能tv", "白金·临光"],
 }, ensure_ascii=False, indent=2), encoding="utf-8")

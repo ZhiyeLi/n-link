@@ -34,7 +34,7 @@ func _ready() -> void:
 	status.position=Vector2(28,370); status.size=Vector2(780,115); status.selection_enabled=true; panel.add_child(status)
 	status.add_theme_color_override("default_color",host.INK)
 	host.button(panel,"完成 / Done",Rect2(650,505,160,36),queue_free)
-	file_dialog.access=FileDialog.ACCESS_FILESYSTEM; file_dialog.filters=PackedStringArray(["*.nvskin ; NVLink full appearance preset"])
+	file_dialog.access=FileDialog.ACCESS_FILESYSTEM; file_dialog.filters=PackedStringArray(["*.nvskin ; n:link 外观预设 / Appearance preset"])
 	file_dialog.theme=parent_screen.dialog.theme
 	file_dialog.window_input.connect(func(event:InputEvent):
 		if event is InputEventKey and event.pressed and not event.echo and event.is_action_pressed("n_fullscreen"):

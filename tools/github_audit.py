@@ -19,7 +19,7 @@ def credential():
 def get(path, token):
     request = urllib.request.Request(
         "https://api.github.com" + path,
-        headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "User-Agent": "NVLink-release-audit"},
+        headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "User-Agent": "n-link-release-audit"},
     )
     with urllib.request.urlopen(request, timeout=20) as response:
         return json.load(response)

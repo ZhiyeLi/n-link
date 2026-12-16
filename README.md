@@ -1,4 +1,4 @@
-# N VLink
+# n:link
 
 **仅供学习、交流讨论，禁止商业用途。公开源码采用非商业使用条款，不属于 OSI 标准开源许可。** 见 [LICENSE](LICENSE) 与 [第三方素材声明](NOTICE.md)。第三方内容保留原权利人的许可，不因本声明获得额外授权。
 
@@ -6,11 +6,11 @@
 
 [下载 0.6.1 / Download](https://github.com/ZhiyeLi/n-v-link/releases/tag/v0.6.1) · [发布说明 / Release notes](docs/releases/v0.6.1.md)
 
-N 1.4 的 Windows / Godot 4.7.2 重构原型，当前版本 **0.6.1**。当前交付用于试玩与手感校准，还没有达到逐关验收、高度还原完成的状态。
+N 1.4 的 Windows / Godot 4.7.2 重构原型，当前开发版 **0.6.4**。当前交付用于试玩与手感校准，还没有达到逐关验收、高度还原完成的状态。
 
-A Windows / Godot 4.7.2 reconstruction of N 1.4, version **0.6.1**. This is a playable prototype; full level-by-level fidelity validation remains ongoing.
+A Windows / Godot 4.7.2 reconstruction of N 1.4, development version **0.6.4**. This is a playable prototype; full level-by-level fidelity validation remains ongoing.
 
-**中英双语使用说明 / Chinese–English user guide:** [0.6 / 0.6.1 使用说明](docs/animation-assets-v06.md)。便携包也附有 `README.txt` 和 `USER-GUIDE-ZH-EN.md`。The portable build includes both documents.
+**中英双语使用说明 / Chinese–English user guide:** [0.6.4 使用说明](docs/animation-assets-v06.md)。便携包也附有 `README.txt` 和 `USER-GUIDE-ZH-EN.md`。The portable build includes both documents.
 
 0.6.1 在“自定义贴图”内加入 PRTS 原生抓取面板，逐文件反馈成功与失败，不需要 Python。新增完整外观包 `.nvskin` 的复制、保存、读取与导入/导出；内置“默认”“i能tv”“白金·临光”。每套都定义全部槽位、默认资源、骨骼、动画、尺寸与背景，整体加载，不继承上一套。下载原始 Spine 模型不等于自动转换成可播放动作。
 
@@ -18,9 +18,15 @@ Version 0.6.1 adds a native PRTS downloader with per-file success/failure feedba
 
 ## 启动
 
-双击 `build/Play.cmd`，启动 `NVLink-0.6.1.exe`。启动器把引擎缓存、日志、设置及自定义贴图保留在 `build/userdata/` 内，不需要安装 Godot。导入 GIF/MP4/WebM 使用包内 `tools/ffmpeg.exe`，请保留此文件。旧版可执行文件保留供对照，启动器已切换到新版；原来的进度与设置继续保留。
+双击 `build/Play.cmd`，启动 `n-link-0.6.4.exe`。Windows 文件名使用 `n-link`，游戏内显示为 **n:link**。启动器把引擎缓存、日志、设置及自定义贴图保留在 `build/userdata/` 内，不需要安装 Godot。导入 GIF/MP4/WebM 使用包内 `tools/ffmpeg.exe`，请保留此文件。旧版可执行文件保留供对照，启动器已切换到新版；原来的进度与设置继续保留。
 
-Run `build/Play.cmd` to launch `NVLink-0.6.1.exe`. Runtime data stays in `build/userdata/`; progress and settings are preserved. Keep `tools/ffmpeg.exe` for GIF/MP4/WebM imports. No Godot installation is needed. See the bilingual guide above for all controls, settings and appearance workflows.
+Run `build/Play.cmd` to launch `n-link-0.6.4.exe`. Windows filenames use `n-link`. The in-game name is **n:link**. Runtime data stays in `build/userdata/`. Progress and settings are preserved. Keep `tools/ffmpeg.exe` for GIF/MP4/WebM imports. No Godot installation is needed. See the bilingual guide above for all controls, settings and appearance workflows.
+
+0.6.4 修复了调节地图倍率后快捷键失效的问题。使用箭头、滚轮或键盘输入倍率后，可以直接按已绑定的按键结束当前尝试并重试，缩放比例保持不变。
+
+0.6.3 调整追踪导弹的转弯手感：偏角较小或角色已绕到正后方时，转弯更缓。命中以导弹中心进入角色的 10 像素半径为准，擦边不再额外计入 3 像素。飞行速度、加速过程和发射间隔保持不变。
+
+0.6.2 的机枪无人机发现玩家时立即停下，小感叹号在第一秒闪两次。再等 0.2 秒开始扫射，每轮随机 5–9 发，间隔 0.15 秒。持续可见时，每轮结束后休息 1.5 秒再重新预警。连续丢失视野 2 秒后恢复移动。
 
 0.6 新增实体状态动画槽、整套玩家动画、GIF/MP4/WebM 导入、文件夹动作名自动匹配及自定义地图背景。侦察无人机示例为 Texas：移动 GIF，冲刺暂复用移动并加速至 1.65 倍；激光无人机示例为蕾缪安静态 Idle 图，四个动作槽已开放。原始输入固定在 `sources/input pictures/`。PRTS 下载脚本已实测抓取蕾缪安的正面、背面、基建模型资源；原始 Spine 自动转成游戏动画尚未实现。使用方法、格式限制与完整槽位表见 [0.6 动画资源说明](docs/animation-assets-v06.md)。
 
@@ -39,11 +45,11 @@ Run `build/Play.cmd` to launch `NVLink-0.6.1.exe`. Runtime data stays in `build/
 - 在“设置 → 按键绑定”中修改向左、向右、跳跃、自杀、暂停/返回、下一关/确认、切换全屏的全部游戏快捷键。每项最多三个键，支持清空、冲突提示和恢复默认。
 - 初始绑定提供方向键/A/D、Shift/空格/Z、R、Esc、Enter、F11，玩家可全部更改。封面不再显示键位表；游戏内提示跟随当前绑定。
 - 跳跃按住延长、松开缩短；角色朝向由最后一次方向按键决定，松开、惯性和两个方向同时按下不会自行翻转朝向。
-- 100 组原版关卡全部开放，每组 5 关；每组初始 90 秒，金块增加 2 秒。
+- 初始开放 00–09。每完成一组 5 关，解锁同列下一组（如 00 → 10）。在“设置 → 画面与手感 → 开放全部关卡”中可自由选关，关闭后按实际通关记录恢复。每组初始 90 秒，金块增加 2 秒。
 
 设置中可以选择无限渲染帧率，或手动输入 1–1000 FPS 上限。垂直同步独立控制，开启后仍受显示器刷新率限制。默认无限帧率、关闭垂直同步。
 
-“最大移速”范围 60–400 像素/秒，默认 216。“加速度倍率”范围 0.25–4.00，默认 1.00。地面与空中按键加速度一起调整，只改变达到目标速度的快慢。**各倍率下都能达到所选最大移速**，不会因低倍率与持续阻力相抵而降低最终速度。松键摩擦、跳跃和重力不随倍率修改。弹射器等关卡机关仍可提供独立冲量。
+“最大移速”范围 60–400 像素/秒，默认 216。“加速度倍率”范围 0.25–4.00，新档默认 4.00，旧档保留原值。平地起步约 0.30 秒达到默认最大移速。地面与空中按键加速度一起调整，只改变达到目标速度的快慢。**各倍率下都能达到所选最大移速**，不会因低倍率与持续阻力相抵而降低最终速度。松键摩擦、跳跃和重力不随倍率修改。弹射器等关卡机关仍可提供独立冲量。
 
 0.2 将基础地面/空中加速度从 240/160 降到 180/120 像素/秒²，0.4 仍保留。原版守卫追击速度换算为 205.714286 像素/秒；本轮按“玩家略快”的要求将玩家速度从 0.3 的 144 调至 216，而非沿用原版玩家的 200。早期调整记录见 [移动与动画技术记录](docs/movement-and-animation.md)。
 
@@ -88,6 +94,8 @@ python tools/godot.py --editor
 python tools/godot.py --headless --script res://tests/test_simulation.gd
 python tools/godot.py --headless --script res://tests/test_ui.gd
 python tools/godot.py --headless --script res://tests/test_controls.gd
+python tools/godot.py --headless --script res://tests/test_chain_drone.gd
+python tools/godot.py --headless --script res://tests/test_rocket.gd
 python tools/godot.py --headless --script res://tests/test_v03.gd
 python tools/godot.py --headless --script res://tests/test_v04.gd
 python tools/godot.py --headless --script res://tests/test_v05.gd

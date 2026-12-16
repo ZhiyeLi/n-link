@@ -54,6 +54,7 @@ func run() -> void:
 	editor.queue_free()
 	await frames()
 	main.show_menu()
+	main.settings.unlock_all = true
 	main.start_episode(50)
 	main.settings.show_collisions = true
 	main.apply_settings()

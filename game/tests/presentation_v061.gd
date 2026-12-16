@@ -37,7 +37,7 @@ func run() -> void:
 	await fetch.start_download()
 	check(fetch.last_result.ok and fetch.last_result.downloads.size()==9,"Real native HTTPS default model download: "+str(fetch.last_result.get("message","")))
 	await capture(fetch,"v061-fetch-success")
-	fetch.character.text="NVLink不存在的测试角色061"
+	fetch.character.text="n-link不存在的测试角色061"
 	await fetch.start_download()
 	check(not fetch.last_result.ok and not fetch.running and not fetch.start_button.disabled,"Real HTTP failure reports and restores UI")
 	await capture(fetch,"v061-fetch-failure")

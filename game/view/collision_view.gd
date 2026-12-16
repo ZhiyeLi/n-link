@@ -12,6 +12,9 @@ func _process(_dt: float) -> void:
 
 func circle(at: Vector2, radius: float, color: Color) -> void:
 	draw_arc(at, radius, 0, TAU, 40, color, 0.8, true)
+	draw_center(at, color)
+
+func draw_center(at: Vector2, color: Color) -> void:
 	draw_line(at - Vector2(2, 0), at + Vector2(2, 0), color, 0.6)
 	draw_line(at - Vector2(0, 2), at + Vector2(0, 2), color, 0.6)
 
@@ -60,7 +63,7 @@ func _draw() -> void:
 				circle(p, 12, TRIGGER)
 				circle(e.trigger, 6, TRIGGER)
 			10:
-				if e.state == 1: circle(p, 3, DANGER)
+				if e.state == 1: draw_center(p, DANGER)
 			12: circle(p, 4, DANGER)
 	for bullet in sim.bullets:
 		draw_line(bullet.pos - bullet.velocity * NinjaSimulation.DT, bullet.pos, DANGER, 1.0)

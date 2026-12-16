@@ -32,7 +32,7 @@ def safe_url(url: str) -> str:
 
 def fetch(url: str, destination: Path) -> dict:
     url = safe_url(url)
-    req = urllib.request.Request(url, headers={"User-Agent": "NVLink-ResourceImporter/0.6 (local user requested download)",
+    req = urllib.request.Request(url, headers={"User-Agent": "n-link-ResourceImporter/0.6.2 (local user requested download)",
                                                "Referer": "https://prts.wiki/"})
     with urllib.request.urlopen(req, timeout=25) as response:
         safe_url(response.url)

@@ -1,8 +1,8 @@
 config_version=5
 
 [application]
-config/name="N VLink"
-config/version="0.6.1"
+config/name="n:link"
+config/version="0.6.4"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/description="A modern N 1.4 reconstruction."

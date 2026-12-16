@@ -1,5 +1,5 @@
 {
-  "project": "n_vlink",
+  "project": "n:link",
   "decisions": {
     "reference_game": "N v1.4",
     "target": "Windows x86_64",
@@ -9,7 +9,7 @@
     "download_policy": "User downloads dependencies into sources. Keep all acquired project resources inside the workspace.",
     "physics_rate": 120,
     "rendering": "Independent render interpolation; unlimited or custom FPS cap; optional VSync",
-    "feel_setting": "Ground and air acceleration multiplier 0.25-4.00, default 1.00"
+    "feel_setting": "Ground and air acceleration multiplier 0.25-4.00, default 4.00"
   },
   "resources": [
     {

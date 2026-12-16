@@ -23,13 +23,17 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Suicide and death effects tests failed' }
     python tools/godot.py --headless --script res://tests/test_v053.gd
     if ($LASTEXITCODE -ne 0) { throw 'Laser drone timing and targeting tests failed' }
+    python tools/godot.py --headless --script res://tests/test_chain_drone.gd
+    if ($LASTEXITCODE -ne 0) { throw 'Chaingun drone timing and visibility tests failed' }
+    python tools/godot.py --headless --script res://tests/test_rocket.gd
+    if ($LASTEXITCODE -ne 0) { throw 'Rocket turning, pacing and grazing tests failed' }
     python tools/godot.py --headless --script res://tests/test_v06.gd
     if ($LASTEXITCODE -ne 0) { throw 'Animation import and background tests failed' }
     python tools/test_prts_resources.py
     if ($LASTEXITCODE -ne 0) { throw 'PRTS resource discovery tests failed' }
     python tools/godot.py --headless --script res://tests/test_v061.gd
     if ($LASTEXITCODE -ne 0) { throw 'Full preset and native resource downloader tests failed' }
-    python tools/godot.py --headless --export-release 'Windows Desktop' ../build/NVLink-0.6.1.exe
+    python tools/godot.py --headless --export-release 'Windows Desktop' ../build/n-link-0.6.4.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows export failed' }
     python tools/godot.py --headless --script res://tests/write_engine_licenses.gd
     python tools/package_build.py

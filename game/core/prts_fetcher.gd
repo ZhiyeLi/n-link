@@ -27,7 +27,7 @@ func get_bytes(url: String) -> Dictionary:
 	request_node.max_redirects=0
 	request_node.use_threads=true
 	add_child(request_node)
-	var start := request_node.request(url,PackedStringArray(["User-Agent: NVLink-ResourceImporter/0.6.1 (local user requested download)","Referer: https://prts.wiki/"]))
+	var start := request_node.request(url,PackedStringArray(["User-Agent: n-link-ResourceImporter/0.6.2 (local user requested download)","Referer: https://prts.wiki/"]))
 	if start!=OK: request_node.queue_free(); request_node=null; return {"ok":false,"error":"请求未启动 / Request failed: "+str(start)}
 	# Poll completion as well as cancellation: cancel_request emits no completed signal.
 	var completed: Array=[]

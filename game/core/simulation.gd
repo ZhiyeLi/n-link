@@ -2,7 +2,7 @@ class_name NinjaSimulation
 extends RefCounted
 ## The simulation consumes timestamp-free input bits. Rendering never advances it.
 ## Future replay metadata must include version, rate, map hash, seed and acceleration.
-const VERSION := "n14-port-0.6.0"
+const VERSION := "n-link-0.6.4"
 ## N 1.4 DroneObject: 30 prefire / 80 firing / 40 postfire frames at 40 Hz.
 const LASER_CHARGE_TIME := 30.0 / 40.0
 const LASER_FIRE_TIME := 80.0 / 40.0
@@ -10,6 +10,14 @@ const LASER_COOLDOWN_TIME := 40.0 / 40.0
 const FLOOR_GUARD_SPEED := 12.0 * (3.0 / 7.0) * 40.0
 const RATE := 120
 const DT := 1.0 / RATE
+const REFERENCE_FRAMES_PER_STEP := 40.0 * DT
+const ROCKET_TURN_GAIN := 0.1
+enum ChainState { PATROL = 0, WARNING = 2, BURST = 3, REST = 4 }
+const CHAIN_WARNING_TICKS := RATE
+const CHAIN_FIRST_TICKS := CHAIN_WARNING_TICKS + roundi(0.2 * RATE)
+const CHAIN_INTERVAL_TICKS := roundi(0.15 * RATE)
+const CHAIN_REST_TICKS := roundi(1.5 * RATE)
+const CHAIN_LOST_TICKS := RATE * 2
 const DIRECTIONS := [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]
 var terrain := NinjaTerrain.new()
 var ninja := NinjaBody.new()
@@ -90,6 +98,9 @@ func load_level(data: Dictionary, seconds: float = 90.0) -> void:
 				e.surface_grab = -1
 				e.ai_ticks = 0
 				e.beam_length = 0.0
+				if int(p[4]) == 2:
+					e.phase_ticks = 0
+					e.unseen_ticks = 0
 			7, 8: e.dir = DIRECTIONS[int(p[2]) % 4]
 			9:
 				e.trigger = pos
@@ -359,18 +370,18 @@ func drone_next_goal(e: Dictionary) -> void:
 func update_drone(e: Dictionary) -> void:
 	var weapon := int(e.p[4])
 	var speed := [68.571429, 17.142857, 25.714286][clampi(weapon, 0, 2)] as float
-	e.ai_ticks += 1
-	# Original laser Update_Move is suspended through prefire, firing and postfire.
-	if weapon != 1 or e.state == 0:
+	if weapon == 2 and ninja.alive:
+		update_chain(e)
+	if e.state == 0:
+		e.ai_ticks += 1
 		if e.pos.distance_to(e.target) < 0.001:
 			e.pos = e.target
 			drone_next_goal(e)
 		e.pos = e.pos.move_toward(e.target, speed * (2 if e.chasing else 1) * DT)
 	if overlaps(e.pos, 9):
 		ninja.kill("无人机", false, e.pos, (ninja.pos - e.pos).normalized() * 60, NinjaBody.DeathKind.ELECTRIC)
-	if weapon == 0 or not ninja.alive: return
-	e.timer += DT
-	if weapon == 1:
+	if weapon == 1 and ninja.alive:
+		e.timer += DT
 		if e.state == 0 and visible(e.pos, ninja.pos):
 			e.state = 2
 			e.timer = 0.0
@@ -392,21 +403,52 @@ func update_drone(e: Dictionary) -> void:
 		elif e.state == 4 and e.timer + 0.000001 >= LASER_COOLDOWN_TIME:
 			e.state = 0
 			e.timer = 0.0
-	elif weapon == 2:
-		if e.state == 0 and e.timer >= 1.5 and visible(e.pos, ninja.pos):
-			e.state = 2
-			e.timer = 0
-			e.count = 0
-		elif e.state == 2 and e.timer >= 0.875:
-			e.state = 3
-			e.timer = 0.15
-		elif e.state == 3 and e.timer >= 0.15:
-			e.timer = 0
-			e.count += 1
-			var direction: Vector2 = (ninja.pos - e.pos).normalized().rotated(rng.randf_range(-0.15, 0.15))
-			bullets.append({"pos": e.pos, "velocity": direction * 400, "age": 0.0})
-			if e.count >= 8:
-				e.state = 0
+
+static func chain_warning_visible(drone: Dictionary) -> bool:
+	if drone.state != ChainState.WARNING or drone.phase_ticks >= CHAIN_WARNING_TICKS: return false
+	return drone.phase_ticks % (CHAIN_WARNING_TICKS / 2) < CHAIN_WARNING_TICKS / 4
+
+func update_chain(drone: Dictionary) -> void:
+	var seen := visible(drone.pos, ninja.pos)
+	var regained: bool = seen and drone.unseen_ticks > 0
+	if seen:
+		drone.unseen_ticks = 0
+	elif drone.state == ChainState.PATROL:
+		return
+	else:
+		drone.unseen_ticks += 1
+		if drone.unseen_ticks >= CHAIN_LOST_TICKS:
+			drone.state = ChainState.PATROL
+			drone.unseen_ticks = 0
+			return
+		if drone.state != ChainState.BURST:
+			drone.state = ChainState.REST
+			return
+
+	drone.phase_ticks += 1
+	if drone.state == ChainState.REST and not regained and drone.phase_ticks < CHAIN_REST_TICKS:
+		return
+	if drone.state == ChainState.PATROL or drone.state == ChainState.REST:
+		drone.state = ChainState.WARNING
+		drone.phase_ticks = 0
+	if drone.state == ChainState.WARNING:
+		drone.aim = ninja.pos
+		if drone.phase_ticks < CHAIN_FIRST_TICKS: return
+		drone.state = ChainState.BURST
+		drone.burst_size = rng.randi_range(5, 9)
+		drone.count = 0
+		drone.shot = (drone.aim - drone.pos).normalized()
+		drone.sweep = -1.0 if drone.shot.cross(ninja.velocity) < 0 else 1.0
+	elif drone.state != ChainState.BURST or drone.phase_ticks < CHAIN_INTERVAL_TICKS:
+		return
+
+	var progress: float = float(drone.count) / (drone.burst_size - 1)
+	var direction: Vector2 = drone.shot.rotated(lerpf(-0.15, 0.15, progress) * drone.sweep)
+	bullets.append({"pos": drone.pos, "velocity": direction * 400, "age": 0.0})
+	drone.phase_ticks = 0
+	drone.count += 1
+	if drone.count == drone.burst_size:
+		drone.state = ChainState.REST
 
 func update_turret(e: Dictionary) -> void:
 	if not ninja.alive: return
@@ -446,10 +488,11 @@ func update_rocket(e: Dictionary) -> void:
 		else:
 			e.timer = 0
 	else:
-		var desired: Vector2 = (ninja.pos - e.pos).normalized() if ninja.alive else e.dir
-		var angle: float = e.dir.angle_to(desired)
-		e.dir = e.dir.rotated(clampf(angle, -4 * DT, 4 * DT))
-		e.thrust *= pow(1.1, DT * 40)
+		if ninja.alive:
+			var toward_player: Vector2 = e.pos.direction_to(ninja.pos)
+			var frame_turn := atan(ROCKET_TURN_GAIN * e.dir.cross(toward_player))
+			e.dir = e.dir.rotated(frame_turn * REFERENCE_FRAMES_PER_STEP).normalized()
+		e.thrust *= pow(1.1, REFERENCE_FRAMES_PER_STEP)
 		e.speed = minf(137.142857, e.speed + e.thrust * DT)
 		var next: Vector2 = e.pos + e.dir * e.speed * DT
 		if terrain.solid(next) or not visible(e.pos, next):
@@ -458,7 +501,7 @@ func update_rocket(e: Dictionary) -> void:
 			e.timer = -0.15
 		else:
 			e.pos = next
-			if overlaps(e.pos, 3) or (ragdoll.active and ragdoll.touches(e.pos, 5)):
+			if overlaps(e.pos, 0.0) or (ragdoll.active and ragdoll.touches(e.pos, 5)):
 				effects.append({"pos": e.pos, "age": 0.0})
 				if ninja.alive: ninja.kill("追踪导弹", true, e.pos, e.dir * 90)
 				else:

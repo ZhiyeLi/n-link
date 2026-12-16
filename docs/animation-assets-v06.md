@@ -1,10 +1,26 @@
-# N VLink 0.6 / 0.6.1 使用说明 · User guide
+# n:link 0.6.4 使用说明 · User guide
 
 ## 启动与入口 · Getting started
 
-双击 `Play.cmd`（工作区为 `build/Play.cmd`）启动 0.6.1。在首页选择“自定义贴图”，顶部有“外观预设”和“PRTS 抓取”。游戏和资源导入不需要安装 Python 或 Godot。保留包内 `tools/ffmpeg.exe`，用于转换动画。
+双击 `Play.cmd`（工作区为 `build/Play.cmd`）启动游戏。在首页选择“自定义贴图”，顶部有“外观预设”和“PRTS 抓取”。游戏和资源导入不需要安装 Python 或 Godot。保留包内 `tools/ffmpeg.exe`，用于转换动画。
 
-Run `Play.cmd` (`build/Play.cmd` in the workspace) to start 0.6.1. Open **自定义贴图 / Custom Textures** from the home screen. **外观预设 / Appearance presets** and **PRTS 抓取 / Resource download** are at the top. Playing and resource import require neither Python nor Godot. Keep the bundled `tools/ffmpeg.exe` for animation conversion.
+Run `Play.cmd` (`build/Play.cmd` in the workspace). Open **自定义贴图 / Custom Textures** from the home screen. **外观预设 / Appearance presets** and **PRTS 抓取 / Resource download** are at the top. Playing and resource import require neither Python nor Godot. Keep the bundled `tools/ffmpeg.exe` for animation conversion.
+
+新档开放 00–09。完成一组 5 关后，解锁同列下一组（如 03 → 13）。在 **设置 → 画面与手感 → 开放全部关卡** 中可直接开放 100 组；关闭后仍保留已完成的关卡和最佳成绩。
+
+Start with 00–09. Clear all five maps in an episode to unlock the one directly below it (e.g. 03 → 13). **Settings → Display & Controls → Unlock all episodes** enables all 100. Turning it off preserves completed episodes and best times.
+
+新档默认不限帧、关闭垂直同步，物理模拟 120 Hz，最大移速 216 像素/秒，加速度 4×，跳跃按键缓存 120 毫秒、离墙宽限 100 毫秒。无需切换外观预设。升级保留旧设置；如需使用新默认值，在“画面与手感”中选择“恢复默认”。
+
+Fresh installs use uncapped rendering with VSync off, 120 Hz physics, 216 px/s top speed, 4× acceleration, a 120 ms jump buffer and 100 ms wall grace. No appearance preset switch is required. Upgrades keep saved settings. To use the new defaults, select **Restore defaults** under **Display & Controls**.
+
+调节地图倍率后可直接使用游戏快捷键。按 R 结束本次尝试，再按确认键重试，倍率保持不变。确认键默认为 Enter，改键后按自己的绑定操作。
+
+Game shortcuts work immediately after adjusting the map zoom. Press R to end an attempt, then Confirm to retry at the same zoom. Confirm defaults to Enter and follows your custom binding.
+
+0.6.3 调整了追踪导弹的转弯手感，飞行速度和发射节奏不变。开启“显示碰撞箱”时，红色十字标出导弹中心。只有中心进入角色的青色圆圈才会命中，贴图边缘擦过不算。
+
+Version 0.6.3 adjusts rocket turns without changing flight speed or launch timing. With collision display enabled, the red cross marks the rocket center. Only the center entering the player's cyan circle counts as a hit, not the edge of the sprite.
 
 ## 完整外观预设 · Complete appearance presets
 
@@ -78,9 +94,13 @@ Select **场景实体 / Scene entities** or **角色动画 / Character animation
 | 玩家整套动画 / Player | 待机、跑动、上升、下落、贴墙上升、滑墙、蹬墙、死亡 / Idle, run, rise, fall, wall climb, wall slide, wall jump, death |
 | 地图背景 / Background | 静态后备、循环动画 / Base image, idle animation |
 
-槽位跟随现有模拟状态，不添加新的物理阶段。机枪冷却等预留槽在 AI 没有相应状态时不自动触发。每个实例有独立时钟，状态改变从头播放，暂停冻结。素材时长不改变攻击前摇或操作。
+每个实例有独立时钟，状态改变从头播放，暂停冻结。素材时长不改变攻击前摇或操作。
 
-Slots follow existing simulation states without introducing physics phases. Reserved slots such as chaingun cooldown do not trigger until the AI supplies that state. Instances have independent clocks, restart on state changes and freeze on pause. Clip length does not change attack timing or controls.
+Instances have independent clocks, restart on state changes and freeze on pause. Clip length does not change attack timing or controls.
+
+机枪无人机发现玩家后立即停下，小感叹号在第一秒闪两次。再等 0.2 秒后开始扫射，每轮随机 5–9 发。预警期间失去视野会取消本轮；已经开始的扫射会按原方向完成。连续看不到玩家 2 秒后恢复移动。自定义外观也会显示感叹号。
+
+The chaingun drone stops on sight. A small exclamation mark flashes twice in the first second, even with custom skins. After another 0.2 seconds, the drone starts a sweep of 5–9 shots. Breaking sight during the warning cancels it. A sweep already in progress finishes without tracking the player. Patrol resumes after two uninterrupted seconds out of sight.
 
 ## 格式、背景和骨架 · Formats, backgrounds and rigs
 

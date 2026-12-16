@@ -1,4 +1,4 @@
-N VLink 0.5 - two user-requested texture test cases
+n:link - two user-requested texture test cases from 0.5
 
 Characters/artwork: Exusiai (能天使) and Originium Slug (源石虫), Arknights.
 Original artwork copyright Hypergryph and associated rightsholders.

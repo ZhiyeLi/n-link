@@ -139,9 +139,7 @@ func _draw() -> void:
 			if e.type == 8:
 				var side := Vector2(-e.dir.y, e.dir.x) * 7
 				draw_line(p + e.dir * 8 - side, p + e.dir * 8 + side, RED, 1.5)
-			if e.type == 6 and int(e.p[4]) == 1:
-				draw_drone_laser(e)
-			if not int(e.type) in [3, 10]: continue
+			if not int(e.type) in [3, 6, 10]: continue
 		match int(e.type):
 			0:
 				draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), Color("878128"))
@@ -170,8 +168,15 @@ func _draw() -> void:
 				draw_line(p + Vector2(-3, -2), p + Vector2(3, -2), RED, 2)
 			6:
 				var weapon := int(e.p[4])
-				NinjaDroneIcon.draw_icon(self, p, int(e.p[3]) == 1 and weapon == 0, e.chasing, e.dir, animation_time, weapon)
+				if custom == null:
+					var facing: Vector2 = e.dir
+					if weapon == 2 and e.state != NinjaSimulation.ChainState.PATROL:
+						facing = (e.aim - e.pos).normalized()
+					NinjaDroneIcon.draw_icon(self, p, int(e.p[3]) == 1 and weapon == 0, e.chasing, facing, animation_time, weapon)
 				if weapon == 1: draw_drone_laser(e)
+				if weapon == 2 and NinjaSimulation.chain_warning_visible(e):
+					var height := 11.0 * (skins.visual_scale(slot) if custom != null else 1.0)
+					draw_alert(p + Vector2.UP * (height + 2.5))
 			7:
 				var side := Vector2(-e.dir.y, e.dir.x) * 12
 				var face: Vector2 = p + e.dir * 12
@@ -232,6 +237,14 @@ func _draw() -> void:
 			var ray := Vector2.from_angle(i * TAU / 8)
 			draw_line(effect.pos + ray * age * 95, effect.pos + ray * (age * 95 + 4), color, 1, true)
 
+func draw_alert(dot: Vector2) -> void:
+	var top := dot + Vector2.UP * 7
+	var base := dot + Vector2.UP * 3
+	draw_line(top, base, INK, 3.4, true)
+	draw_circle(dot, 1.8, INK, true, -1, true)
+	draw_line(top, base, GOLD, 1.7, true)
+	draw_circle(dot, 1.0, GOLD, true, -1, true)
+
 func draw_drone_laser(e: Dictionary) -> void:
 	if e.state != 2 and e.state != 3: return
 	var end := sim.laser_beam_end(e)
@@ -269,6 +282,8 @@ func draw_skin(texture: Texture2D, at: Vector2, maximum: Vector2, entity: Dictio
 	elif entity.type in [4, 6] and entity.dir.x < 0: mirror.x = -1
 	if entity.type == 6 and int(entity.p[4]) == 1 and entity.state in [2,3,4]:
 		mirror.x = -1 if entity.shot.x < 0 else 1
+	if entity.type == 6 and int(entity.p[4]) == 2 and entity.state != NinjaSimulation.ChainState.PATROL:
+		mirror.x = -1 if entity.aim.x < entity.pos.x else 1
 	draw_set_transform(at, rotation, mirror)
 	draw_texture_rect(texture, Rect2(-dimensions * 0.5, dimensions), false)
 	draw_set_transform(Vector2.ZERO)

@@ -35,7 +35,7 @@ def credential():
 
 def request(method, url, token, payload=None, content_type="application/vnd.github+json"):
     data = None if payload is None else (payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8"))
-    headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "User-Agent": "NVLink-release"}
+    headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "User-Agent": "n-link-release"}
     if data is not None:
         headers["Content-Type"] = content_type
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
@@ -98,7 +98,8 @@ def publish_release(name, token):
     info = json.loads((ROOT / "build/build-info.json").read_text(encoding="utf-8"))
     if info["version"] != TAG[1:] + "-prototype":
         raise RuntimeError("Build metadata differs from release version")
-    archive = ROOT / f"build/NVLink-{TAG}-Windows.zip"
+    stem = Path(info["executable"]).stem.removesuffix("-" + TAG[1:])
+    archive = ROOT / "build" / f"{stem}-{TAG}-Windows.zip"
     with zipfile.ZipFile(archive) as zipped:
         if zipped.testzip() is not None:
             raise RuntimeError("Archive CRC validation failed")
@@ -114,7 +115,7 @@ def publish_release(name, token):
         release = api("POST", f"/repos/{OWNER}/{name}/releases", token, {
             "tag_name": TAG,
             "target_commitish": digest,
-            "name": "N VLink " + TAG[1:],
+            "name": info.get("name", stem) + " " + TAG[1:],
             "body": notes,
             "draft": True,
             "prerelease": True,

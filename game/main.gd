@@ -2,6 +2,7 @@ extends Node2D
 const INK := Color("292932")
 const MUTED := Color("73737f")
 const PAPER := Color("eeeef2")
+const GOLD := Color("ffcf38")
 var settings := NinjaSettings.new()
 var campaign: Array = []
 var sim := NinjaSimulation.new()
@@ -16,11 +17,15 @@ var overlay := Control.new()
 var time_label: Label
 var status_label: Label
 var fps_label: Label
+var fps_sample_start := 0
+var fps_sample_frames := 0
 var title_label: Label
 var state := "menu"
 var settings_return := "menu"
 var level_index := 0
 var font := SystemFont.new()
+var wordmark_font := SystemFont.new()
+var game_title := str(ProjectSettings.get_setting("application/config/name"))
 var capture_path := ""
 var capture_screen := "play"
 var capture_frames := 0
@@ -37,7 +42,7 @@ var skins: NinjaSkins
 var skin_screen: Control
 
 func _ready() -> void:
-	DisplayServer.window_set_title("N VLink · 0.6.1")
+	DisplayServer.window_set_title(game_title + " · " + str(ProjectSettings.get_setting("application/config/version")))
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--capture="):
 			capture_path = argument.trim_prefix("--capture=")
@@ -50,8 +55,14 @@ func _ready() -> void:
 		var skin_base := settings.path.get_base_dir()
 		if settings.path.get_file() != "settings.json": skin_base = skin_base.path_join(settings.path.get_file().get_basename())
 		skins = NinjaSkins.new(skin_base)
-	if not skins.appearance.get("v06_examples",false): skins.install_v06_demo(true)
+	if DirAccess.get_files_at(skins.directory).is_empty():
+		var result := NinjaSkinPresets.load_file(skins, "res://data/presets/default.nvskin")
+		if not result.ok: push_warning(result.message)
+	elif not skins.appearance.get("v06_examples", false):
+		skins.install_v06_demo(true)
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI"])
+	wordmark_font.font_names = PackedStringArray(["Segoe UI", "Arial"])
+	wordmark_font.font_weight = 800
 	var theme := Theme.new()
 	theme.default_font = font
 	theme.default_font_size = 16
@@ -65,7 +76,6 @@ func _ready() -> void:
 	ui.theme = theme
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	settings.apply()
 	NinjaBindings.install(settings.bindings)
 	window_mode.set_fullscreen(settings.fullscreen)
 	get_window().focus_exited.connect(on_focus_lost)
@@ -78,7 +88,6 @@ func _ready() -> void:
 	world = Node2D.new()
 	world.set_script(preload("res://view/world_view.gd"))
 	world.skins = skins
-	world.show_collisions = settings.show_collisions
 	map_view = NinjaMapView.new()
 	map_view.position = Vector2(116, 112)
 	map_view.world = world
@@ -88,7 +97,7 @@ func _ready() -> void:
 	sound = Node.new()
 	sound.set_script(preload("res://view/sound.gd"))
 	add_child(sound)
-	sound.volume = settings.volume
+	apply_settings(not FileAccess.file_exists(settings.path))
 	add_child(ui)
 	ui.add_child(hud)
 	ui.add_child(menu)
@@ -100,9 +109,11 @@ func _ready() -> void:
 	show_menu()
 	if not capture_path.is_empty():
 		Engine.max_fps = 60
+		settings.unlock_all = capture_screen in ["collisions", "death", "explosive"]
 		skins.reset_all()
-		if capture_screen == "play":
+		if capture_screen in ["play", "pause"]:
 			start_episode(0)
+			if capture_screen == "pause": show_pause()
 		elif capture_screen == "skins":
 			skins.install_demo()
 			skins.install_v06_demo()
@@ -154,14 +165,22 @@ func _ready() -> void:
 			_physics_process(NinjaSimulation.DT)
 
 func _draw() -> void:
+	if menu.visible:
+		draw_rect(Rect2(0, 0, 1024, 768), Color("f0f0f3"))
+		for point in [Vector2(149, 222), Vector2(181, 204), Vector2(213, 195)]:
+			draw_rect(Rect2(point, Vector2(12, 12)), GOLD)
+		return
 	draw_rect(Rect2(0, 0, 1024, 768), Color("e4e4e9"))
 	draw_line(Vector2(56, 727), Vector2(968, 727), Color("bdbdc7"), 1)
-	if state == "menu":
-		for i in range(7):
-			draw_line(Vector2(54 + i * 12, 55), Vector2(54 + i * 12, 65), MUTED, 1)
+
+func wordmark(parent: Control, at: Vector2, dimensions: Vector2, font_size: int) -> void:
+	var title := label(parent, game_title, at, dimensions, font_size)
+	title.name = "Wordmark"
+	title.add_theme_font_override("font", wordmark_font)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 func build_hud() -> void:
-	label(hud, "N / VLINK", Vector2(116, 27), Vector2(200, 32), 24)
+	wordmark(hud, Vector2(114, 21), Vector2(196, 42), 28)
 	label(hud, "地图", Vector2(334, 30), Vector2(50, 28), 14)
 	var zoom := SpinBox.new()
 	zoom_control = zoom
@@ -174,6 +193,9 @@ func build_hud() -> void:
 	zoom.suffix = "×"
 	zoom.value = settings.map_zoom
 	zoom.value_changed.connect(func(value: float): settings.map_zoom = value; settings.save(); map_view.set_view_policy({"zoom": value}))
+	var zoom_field := zoom.get_line_edit()
+	zoom_field.editing_toggled.connect(func(editing: bool):
+		if not editing and zoom_field.has_focus(): zoom_field.release_focus())
 	hud.add_child(zoom)
 	button(hud, "全图", Rect2(487, 28, 62, 31), func(): zoom.value = 1)
 	button(hud, "跟随", Rect2(557, 28, 62, 31), func(): map_view.reset_follow(); zoom.value = maxf(1.5, zoom.value))
@@ -194,29 +216,52 @@ func show_menu() -> void:
 	clear_children(overlay)
 	clear_children(menu)
 	menu.show()
-	label(menu, "N", Vector2(48, 76), Vector2(260, 180), 142)
-	label(menu, "V L I N K", Vector2(60, 251), Vector2(330, 40), 31)
-	label(menu, "再一次，跃过不可能。", Vector2(61, 310), Vector2(340, 36), 21)
-	label(menu, "N 1.4 · Godot 重构原型 0.5.2", Vector2(62, 357), Vector2(335, 30), 15, MUTED)
-	label(menu, "100 组关卡 / 500 张原版地图", Vector2(62, 387), Vector2(335, 30), 15, MUTED)
-	button(menu, "开始  %02d" % settings.last_episode, Rect2(62, 450, 295, 48), func(): start_episode(settings.last_episode), true)
-	button(menu, "设置", Rect2(62, 510, 141, 40), func(): show_settings("menu"))
-	button(menu, "退出", Rect2(215, 510, 142, 40), func(): get_tree().quit())
-	button(menu, "自定义贴图", Rect2(62, 566, 295, 42), show_skins)
-	label(menu, "选择关卡组", Vector2(446, 97), Vector2(400, 35), 25)
-	label(menu, "每组 5 关，共用倒计时；金块 +2 秒。", Vector2(447, 145), Vector2(500, 30), 14, MUTED)
-	for episode in range(100):
-		var col := episode % 10
-		var row := episode / 10
-		var completed := settings.completed.has(str(episode))
-		var b := button(menu, "%02d" % episode, Rect2(447 + col * 49, 202 + row * 44, 41, 35), func(): start_episode(episode), completed)
-		var first: Dictionary = campaign[episode * 5]
-		b.tooltip_text = "%02d · %s%s" % [episode, first.title, " · 已完成" if completed else ""]
-	label(menu, "关卡已全部开放，按自己的节奏来。", Vector2(447, 665), Vector2(490, 30), 14, MUTED)
-	label(menu, "独立重构原型 · 原作与关卡 © Metanet Software", Vector2(62, 732), Vector2(830, 25), 12, MUTED)
+	var runner := NinjaRig.new()
+	menu.add_child(runner)
+	runner.position = Vector2(98, 248)
+	runner.scale = Vector2.ONE * 3.5
+	runner.set_pose(NinjaRig.make_pose("run", 0.8, NinjaBody.SPEED, 0, 1))
+	wordmark(menu, Vector2(71, 224), Vector2(272, 145), 96)
+	var choice := settings.start_choice()
+	var start := button(menu, "开始  %02d" % choice, Rect2(76, 467, 262, 56), func(): start_episode(choice), true)
+	start.add_theme_font_size_override("font_size", 18)
+	start.add_theme_color_override("font_hover_color", GOLD)
+	button(menu, "自定义贴图", Rect2(76, 535, 262, 49), show_skins)
+	button(menu, "设置", Rect2(76, 596, 125, 49), func(): show_settings("menu"))
+	button(menu, "退出", Rect2(213, 596, 125, 49), func(): get_tree().quit())
+	label(menu, "关卡", Vector2(417, 101), Vector2(150, 38), 24)
+	var progress := label(menu, "%02d  /  %d" % [settings.completed.size(), NinjaSettings.EPISODE_COUNT], Vector2(816, 108), Vector2(132, 28), 15, MUTED)
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	build_episode_grid(choice)
 	queue_redraw()
 
+func build_episode_grid(choice: int) -> void:
+	var locked := box(Color.TRANSPARENT, 5)
+	locked.set_border_width_all(1)
+	locked.border_color = Color("dcdce3")
+	var available := box(Color.WHITE, 5)
+	var cleared := box(GOLD, 5)
+	var hover := box(Color("51515f"), 5)
+	for episode in range(NinjaSettings.EPISODE_COUNT):
+		var col := episode % NinjaSettings.COLUMNS
+		var row := episode / NinjaSettings.COLUMNS
+		var bounds := Rect2(417 + col * 54, 164 + row * 49, 45, 40)
+		var tile := button(menu, "%02d" % episode, bounds, func(): start_episode(episode), episode == choice)
+		tile.disabled = not settings.is_unlocked(episode)
+		if tile.disabled:
+			tile.add_theme_stylebox_override("disabled", locked)
+			tile.add_theme_color_override("font_disabled_color", Color("a6a6b2"))
+			continue
+		var completed := settings.completed.has(str(episode))
+		if completed or episode != choice:
+			tile.add_theme_stylebox_override("normal", cleared if completed else available)
+			tile.add_theme_color_override("font_color", INK)
+		tile.add_theme_stylebox_override("hover", hover)
+		tile.add_theme_color_override("font_hover_color", Color.WHITE)
+		tile.tooltip_text = campaign[episode * 5].title
+
 func start_episode(episode: int) -> void:
+	if not settings.is_unlocked(episode): return
 	settings.last_episode = episode
 	settings.save()
 	level_index = episode * 5
@@ -224,10 +269,8 @@ func start_episode(episode: int) -> void:
 
 func load_level(seconds: float) -> void:
 	NinjaBindings.release_actions()
-	sim.acceleration = settings.acceleration
-	sim.ninja.max_speed = settings.max_speed
-	world.show_collisions = settings.show_collisions
 	sim.load_level(campaign[level_index], seconds)
+	apply_gameplay_settings()
 	world.load_simulation(sim)
 	map_view.camera.initialized = false
 	world.show()
@@ -236,6 +279,9 @@ func load_level(seconds: float) -> void:
 	menu.hide()
 	clear_children(overlay)
 	state = "playing"
+	fps_sample_start = Time.get_ticks_msec()
+	fps_sample_frames = Engine.get_frames_drawn()
+	fps_label.text = ""
 	title_label.text = "%s   /   %s" % [sim.level.id, sim.level.title]
 	queue_redraw()
 
@@ -253,10 +299,6 @@ func suicide() -> void:
 
 func next_level() -> void:
 	if int(sim.level.slot) == 4:
-		settings.completed[str(sim.level.episode)] = true
-		var best: float = float(settings.best_times.get(str(sim.level.episode), 0))
-		settings.best_times[str(sim.level.episode)] = maxf(best, sim.time_left)
-		settings.save()
 		show_menu()
 	else:
 		level_index += 1
@@ -277,6 +319,8 @@ func _physics_process(_delta: float) -> void:
 	elif sim.won:
 		state = "won"
 		world.paused = true
+		if int(sim.level.slot) == 4:
+			settings.complete_episode(int(sim.level.episode), sim.time_left)
 		show_result(true)
 
 func _process(_delta: float) -> void:
@@ -284,7 +328,13 @@ func _process(_delta: float) -> void:
 		if not zoom_control.get_line_edit().has_focus(): zoom_control.set_value_no_signal(map_view.camera.zoom)
 		time_label.text = "%06.2f  s" % sim.time_left
 		status_label.text = "金块 %d / %d      %s 自杀 · %s 暂停      加速度 %.2f×" % [sim.gold, sim.total_gold, key_hint("retry"), key_hint("pause"), settings.acceleration]
-		fps_label.text = "%d FPS  /  %s" % [Engine.get_frames_per_second(), "∞" if settings.max_fps == 0 else str(settings.max_fps)]
+		var now := Time.get_ticks_msec()
+		if now - fps_sample_start >= 500:
+			var frames := Engine.get_frames_drawn()
+			var fps := roundi((frames - fps_sample_frames) * 1000.0 / (now - fps_sample_start))
+			fps_label.text = "%d FPS  /  %s" % [fps, "∞" if settings.max_fps == 0 else str(settings.max_fps)]
+			fps_sample_start = now
+			fps_sample_frames = frames
 	if not capture_path.is_empty() and capture_ready:
 		capture_frames += 1
 		if capture_frames == 45:
@@ -293,6 +343,17 @@ func _process(_delta: float) -> void:
 			var result := image.save_png(capture_path)
 			print("CAPTURE_RESULT=", result, " PATH=", capture_path)
 			get_tree().quit(result)
+
+func finish_zoom_for_shortcut(event: InputEventKey) -> void:
+	var field := zoom_control.get_line_edit()
+	if not field.has_focus() or state not in ["playing", "dead", "won", "paused"]: return
+	if field.is_editing():
+		if event.is_command_or_control_pressed(): return
+		if event.unicode > 0 and String.chr(event.unicode) in "0123456789.,": return
+	for action in NinjaBindings.ACTIONS:
+		if event.is_action_pressed("n_" + action):
+			field.release_focus()
+			return
 
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -306,6 +367,7 @@ func _input(event: InputEvent) -> void:
 		set_fullscreen(not window_mode.is_fullscreen())
 		get_viewport().set_input_as_handled()
 		return
+	finish_zoom_for_shortcut(event)
 	if state == "playing": NinjaInputFrame.observe(event)
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -342,11 +404,10 @@ func show_pause() -> void:
 		return
 	state = "paused"
 	world.paused = true
-	var panel := modal("暂停", "喘口气，下一次跳跃还在等你。", 340)
-	button(panel, "继续", Rect2(36, 135, 376, 43), resume, true)
-	button(panel, "设置", Rect2(36, 191, 183, 40), func(): show_settings("paused"))
-	button(panel, "关卡选择", Rect2(229, 191, 183, 40), show_menu)
-	label(panel, "%s 继续 · %s 自杀" % [key_hint("pause"), key_hint("retry")], Vector2(36, 274), Vector2(376, 25), 13, MUTED)
+	var panel := modal("暂停", "", 226)
+	button(panel, "继续", Rect2(36, 90, 376, 46), resume, true)
+	button(panel, "设置", Rect2(36, 148, 182, 42), func(): show_settings("paused"))
+	button(panel, "关卡选择", Rect2(230, 148, 182, 42), show_menu)
 
 func resume() -> void:
 	NinjaBindings.release_actions()
@@ -364,10 +425,6 @@ func show_result(success: bool) -> void:
 	var panel := modal(heading, subtitle, 276)
 	button(panel, "返回选择" if success and int(sim.level.slot) == 4 else ("下一关  " + key_hint("confirm") if success else "重试  " + key_hint("confirm")), Rect2(36, 139, 376, 43), next_level if success else retry, true)
 	button(panel, "关卡选择", Rect2(36, 197, 376, 34), show_menu)
-	if success and int(sim.level.slot) == 4:
-		settings.completed[str(sim.level.episode)] = true
-		settings.best_times[str(sim.level.episode)] = maxf(float(settings.best_times.get(str(sim.level.episode), 0)), sim.time_left)
-		settings.save()
 
 func show_death_banner() -> void:
 	clear_children(overlay)
@@ -417,19 +474,14 @@ func show_settings(return_to: String, tab: String = "general") -> void:
 			settings.bindings = NinjaBindings.DEFAULTS.duplicate(true)
 			NinjaBindings.install(settings.bindings)
 		else:
-			settings.max_fps = 0
-			settings.vsync = false
-			settings.acceleration = 1
-			settings.max_speed = NinjaBody.SPEED
-			settings.show_collisions = false
-			settings.volume = 0.45
+			settings.load_general()
 		# General reset intentionally leaves the window mode and size alone.
 		apply_settings()
 		show_settings(settings_return, settings_tab))
 	button(panel, "完成", Rect2(474, 627, 170, 42), close_settings, true)
 
 func build_general_settings(panel: Control) -> void:
-	label(panel, "画面", Vector2(36, 91), Vector2(480, 25), 15, MUTED)
+	label(panel, "通用", Vector2(36, 91), Vector2(480, 25), 15, MUTED)
 	var unlimited := CheckButton.new()
 	unlimited.text = "无限帧率"
 	unlimited.position = Vector2(32, 124)
@@ -458,21 +510,31 @@ func build_general_settings(panel: Control) -> void:
 	var vsync := CheckButton.new()
 	vsync.text = "垂直同步"
 	vsync.position = Vector2(32, 176)
+	vsync.size = Vector2(258, 36)
 	vsync.button_pressed = settings.vsync
 	panel.add_child(vsync)
 	vsync.toggled.connect(func(on: bool): settings.vsync = on; apply_settings())
 	fullscreen_check = CheckButton.new()
 	fullscreen_check.text = "全屏"
 	fullscreen_check.position = Vector2(312, 176)
+	fullscreen_check.size = Vector2(249, 36)
 	fullscreen_check.button_pressed = settings.fullscreen
 	panel.add_child(fullscreen_check)
 	fullscreen_check.toggled.connect(set_fullscreen)
 	var hitboxes := CheckButton.new()
 	hitboxes.text = "显示碰撞箱"
 	hitboxes.position = Vector2(32, 216)
+	hitboxes.size = Vector2(258, 36)
 	hitboxes.button_pressed = settings.show_collisions
 	panel.add_child(hitboxes)
 	hitboxes.toggled.connect(func(on: bool): settings.show_collisions = on; apply_settings())
+	var unlock_all := CheckButton.new()
+	unlock_all.text = "开放全部关卡"
+	unlock_all.position = Vector2(312, 216)
+	unlock_all.size = Vector2(249, 36)
+	unlock_all.button_pressed = settings.unlock_all
+	panel.add_child(unlock_all)
+	unlock_all.toggled.connect(func(on: bool): settings.unlock_all = on; settings.save())
 	label(panel, "青色：实体边界　红色：危险碰撞　黄色：触发范围", Vector2(36, 256), Vector2(524, 24), 12, MUTED)
 	label(panel, "操作手感", Vector2(36, 290), Vector2(480, 25), 15, MUTED)
 	label(panel, "最大移速（像素/秒）", Vector2(36, 328), Vector2(310, 30), 16)
@@ -563,13 +625,16 @@ func finish_binding() -> void:
 			if is_instance_valid(b): b.text = NinjaBindings.key_name(int(settings.bindings[action][slot]))
 	if is_instance_valid(binding_notice): binding_notice.text = "键位自动保存。重复绑定会提示冲突。"
 
-func apply_settings() -> void:
+func apply_settings(persist: bool = true) -> void:
 	settings.apply()
-	settings.save()
+	apply_gameplay_settings()
+	sound.volume = settings.volume
+	if persist: settings.save()
+
+func apply_gameplay_settings() -> void:
 	sim.acceleration = settings.acceleration
 	sim.ninja.max_speed = settings.max_speed
 	world.show_collisions = settings.show_collisions
-	sound.volume = settings.volume
 
 func show_skins() -> void:
 	state = "skins"
@@ -607,7 +672,8 @@ func modal(heading: String, subtitle: String, height: float) -> Panel:
 	panel.add_theme_stylebox_override("panel", box(PAPER, 10))
 	overlay.add_child(panel)
 	label(panel, heading, Vector2(36, 29), Vector2(376, 40), 28)
-	label(panel, subtitle, Vector2(36, 86), Vector2(376, 30), 15, MUTED)
+	if not subtitle.is_empty():
+		label(panel, subtitle, Vector2(36, 86), Vector2(376, 30), 15, MUTED)
 	return panel
 
 func label(parent: Node, text: String, at: Vector2, dimensions: Vector2, font_size: int, color: Color = INK) -> Label:
